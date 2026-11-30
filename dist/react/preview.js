@@ -90,7 +90,7 @@ export function PreviewFrame({ site, renderers, page, block, globals: initialGlo
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, []);
     const C = renderers[block.type];
-    const strip = (_jsx(ErrorCatcher, { onError: m => post({ type: 'error', message: m }), children: _jsx(C, { id: block.id, props: props, globals: globals }) }, renderKey));
+    const strip = props === null ? null : (_jsx(ErrorCatcher, { onError: m => post({ type: 'error', message: m }), children: _jsx(C, { id: block.id, props: props, globals: globals }) }, renderKey));
     return _jsx("div", { ref: root, "data-convergence-preview": "", children: Wrapper ? _jsx(Wrapper, { children: strip }, renderKey) : strip });
 }
 class ErrorCatcher extends Component {

@@ -5,6 +5,7 @@
  *
  * editor → preview
  *   draft   Replace the block's props (and optionally the globals it uses) with a draft.
+ *           On /preview/_new/<type> nothing renders until the first draft.
  *   reset   Go back to the committed content.
  *
  * preview → editor
@@ -15,6 +16,8 @@
  *   height    The strip's rendered height in px, so the editor can size the iframe.
  */
 export declare const PROTOCOL_VERSION = 1;
+/** The preview route's page segment for blocks that exist only in a draft: /preview/_new/<type>. */
+export declare const NEW_PAGE = "_new";
 type Base = {
     source: 'convergence';
     v: number;

@@ -19,6 +19,14 @@ export declare function createContent<B extends readonly BlockDef[], G extends R
         page: string;
         block: string;
     }[];
+    previewBlock: (slug: string, id: string) => {
+        block: {
+            id: string;
+            type: string;
+            props: unknown;
+        };
+        globals: Record<string, unknown>;
+    };
     check: () => string[];
 };
 /** Editor origins allowed to send drafts, from CONVERGENCE_EDITOR_ORIGINS (comma-separated). */

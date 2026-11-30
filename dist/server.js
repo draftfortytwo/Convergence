@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { formatIssues } from './define.js';
-import { parseOrigins } from './protocol.js';
+import { parseOrigins, NEW_PAGE } from './protocol.js';
 /**
  * Reads and validates a site's content files at build time. Pages and the
  * preview route use this instead of importing content directly, so a bad
@@ -66,9 +66,29 @@ export function createContent(site, opts = {}) {
             throw new Error(`convergence: page "${slug}" has no block "${id}"`);
         return b;
     }
-    /** Every page/block pair, for the preview route's generateStaticParams. */
+    /**
+     * Every page/block pair for the preview route's generateStaticParams, plus
+     * /preview/_new/<type> for each reusable block type, which the editor uses
+     * to preview blocks and pages that exist only in a draft.
+     */
     function previewParams() {
-        return pageSlugs().flatMap(slug => page(slug).blocks.map(b => ({ page: slug, block: b.id })));
+        const existing = pageSlugs().flatMap(slug => page(slug).blocks.map(b => ({ page: slug, block: b.id })));
+        const fresh = site.blocks.filter(b => b.reusable !== false).map(b => ({ page: NEW_PAGE, block: b.type }));
+        return [...existing, ...fresh];
+    }
+    /**
+     * What the preview route renders for /preview/<page>/<block>: the committed
+     * block and the globals it uses. For /preview/_new/<type> the block has no
+     * content (props: null) until the editor sends a draft.
+     */
+    function previewBlock(slug, id) {
+        if (slug === NEW_PAGE) {
+            if (!site.blockMap[id])
+                throw new Error(`convergence: unknown block type "${id}"`);
+            return { block: { id: 'new', type: id, props: null }, globals: globalsFor(id) };
+        }
+        const b = block(slug, id);
+        return { block: b, globals: globalsFor(b.type) };
     }
     /** Validates every content file. Returns problems; empty means all good. */
     function check() {
@@ -91,7 +111,7 @@ export function createContent(site, opts = {}) {
         }
         return problems;
     }
-    return { page, pageSlugs, global, globalsFor, block, previewParams, check };
+    return { page, pageSlugs, global, globalsFor, block, previewParams, previewBlock, check };
 }
 /** Editor origins allowed to send drafts, from CONVERGENCE_EDITOR_ORIGINS (comma-separated). */
 export function editorOrigins() {
