@@ -101,7 +101,7 @@ export default defineRenderers(site, { 'page-hero': PageHero, 'people-grid': Peo
 
 ### Preview route
 
-`/preview/<page>/<block>` renders that block alone, with no header or footer, using the committed content. The editor frames it and sends drafts with `postMessage`. All messages carry `{ source: 'convergence', v: 1 }`.
+`/preview/<page>/<block>` renders that block alone, with no header or footer, using the committed content. `/preview/_new/<type>` renders nothing until the editor sends a draft, for blocks and pages that exist only in a draft. The editor frames it and sends drafts with `postMessage`. All messages carry `{ source: 'convergence', v: 1 }`.
 
 | Direction | `type` | Payload |
 |---|---|---|

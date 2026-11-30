@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import type { BlockEntry, GlobalsOf, PageFile, Site, BlockDef, GlobalDef } from './define.js';
 import { formatIssues } from './define.js';
-import { parseOrigins } from './protocol.js';
+import { parseOrigins, NEW_PAGE } from './protocol.js';
 
 /**
  * Reads and validates a site's content files at build time. Pages and the
@@ -71,9 +71,29 @@ export function createContent<B extends readonly BlockDef[], G extends Record<st
     return b;
   }
 
-  /** Every page/block pair, for the preview route's generateStaticParams. */
+  /**
+   * Every page/block pair for the preview route's generateStaticParams, plus
+   * /preview/_new/<type> for each reusable block type, which the editor uses
+   * to preview blocks and pages that exist only in a draft.
+   */
   function previewParams(): { page: string; block: string }[] {
-    return pageSlugs().flatMap(slug => page(slug).blocks.map(b => ({ page: slug, block: b.id })));
+    const existing = pageSlugs().flatMap(slug => page(slug).blocks.map(b => ({ page: slug, block: b.id })));
+    const fresh = site.blocks.filter(b => b.reusable !== false).map(b => ({ page: NEW_PAGE, block: b.type }));
+    return [...existing, ...fresh];
+  }
+
+  /**
+   * What the preview route renders for /preview/<page>/<block>: the committed
+   * block and the globals it uses. For /preview/_new/<type> the block has no
+   * content (props: null) until the editor sends a draft.
+   */
+  function previewBlock(slug: string, id: string): { block: { id: string; type: string; props: unknown }; globals: Record<string, unknown> } {
+    if (slug === NEW_PAGE) {
+      if (!site.blockMap[id]) throw new Error(`convergence: unknown block type "${id}"`);
+      return { block: { id: 'new', type: id, props: null }, globals: globalsFor(id) as Record<string, unknown> };
+    }
+    const b = block(slug, id);
+    return { block: b, globals: globalsFor(b.type) as Record<string, unknown> };
   }
 
   /** Validates every content file. Returns problems; empty means all good. */
@@ -88,7 +108,7 @@ export function createContent<B extends readonly BlockDef[], G extends Record<st
     return problems;
   }
 
-  return { page, pageSlugs, global, globalsFor, block, previewParams, check };
+  return { page, pageSlugs, global, globalsFor, block, previewParams, previewBlock, check };
 }
 
 /** Editor origins allowed to send drafts, from CONVERGENCE_EDITOR_ORIGINS (comma-separated). */

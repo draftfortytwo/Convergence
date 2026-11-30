@@ -1,6 +1,6 @@
 {
   "name": "@draft42/convergence-kit",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "The site kit for convergence, draft42’s chat-based content editor",
   "scripts": {
     "build": "tsc && chmod +x dist/cli.js",

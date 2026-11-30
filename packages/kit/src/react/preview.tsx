@@ -10,6 +10,7 @@ type Props<B extends readonly BlockDef[], G extends Record<string, GlobalDef>> =
   site: Site<B, G>;
   renderers: Renderers<B, G>;
   page: string;
+  /** props is null for /preview/_new/<type>: nothing renders until a draft arrives. */
   block: { id: string; type: string; props: unknown };
   globals: Record<string, unknown>;
   allowedOrigins: string[];
@@ -90,7 +91,7 @@ export function PreviewFrame<B extends readonly BlockDef[], G extends Record<str
   }, []);
 
   const C = (renderers as Record<string, ComponentType<BlockComponentProps>>)[block.type];
-  const strip = (
+  const strip = props === null ? null : (
     <ErrorCatcher key={renderKey} onError={m => post({ type: 'error', message: m })}>
       <C id={block.id} props={props} globals={globals} />
     </ErrorCatcher>
