@@ -1,0 +1,21 @@
+import type { Metadata } from 'next';
+import { redirect } from 'next/navigation';
+import { currentUser } from '@/lib/auth';
+import Mark from '@/components/Mark';
+import LoginForm from './LoginForm';
+
+export const metadata: Metadata = { title: 'Sign in' };
+
+export default async function Login() {
+  if (await currentUser()) redirect('/sites');
+  return (
+    <main className="auth">
+      <div className="auth-card">
+        <Mark dark />
+        <h1>Sign in</h1>
+        <p>Edit your website by chatting. Access is by invitation from draft42.</p>
+        <LoginForm />
+      </div>
+    </main>
+  );
+}

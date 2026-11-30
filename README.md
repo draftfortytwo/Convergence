@@ -5,7 +5,7 @@ draft42's chat-based content editor for client websites. Client teams fix typos,
 | | |
 |---|---|
 | `packages/kit` | **convergence-kit**: the contract every convergence site follows (content as JSON, a Zod schema, a block library and a preview route). See its [README](packages/kit/README.md). |
-| `apps/editor` | The editor app (not started yet). Chat on the left, a live preview of the strip being changed on the right, publish straight to `main`, history with one-click undo. |
+| `apps/editor` | **The editor**: invite-only sign-in, each client sees only their sites, and every page, block and site-wide setting is shown with its live preview. View only for now; chat editing, publishing and history come next. See its [README](apps/editor/README.md) to run or deploy it. |
 
 ## Using the kit in a site
 

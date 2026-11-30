@@ -8,5 +8,8 @@
   "scripts": {
     "build": "npm run build --workspaces --if-present",
     "test": "npm test --workspaces --if-present"
+  },
+  "overrides": {
+    "postcss": "^8.5.34"
   }
 }
