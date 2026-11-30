@@ -3,6 +3,8 @@ import { notFound } from 'next/navigation';
 import { requireUser } from '@/lib/auth';
 import { siteFor } from '@/lib/sites';
 import { readSite, SiteReadError } from '@/lib/github';
+import { loadDraft } from '@/lib/publish';
+import { viewOf } from '@/lib/view/state';
 import TopBar from '@/components/TopBar';
 import Workspace from '@/components/Workspace';
 
@@ -25,21 +27,22 @@ export default async function SitePage({ params }: { params: Promise<Params> }) 
     return (
       <>
         <TopBar user={user} site={site} />
-        <div className="error-page">
-          <h1>We couldn’t load {site.name}</h1>
-          <p className="muted">{e.message}</p>
-        </div>
+        <div className="error-page"><h1>We couldn’t load {site.name}</h1><p className="muted">{e.message}</p></div>
       </>
     );
   }
 
+  const { draft, chat } = await loadDraft(site, user, content);
   return (
     <>
       <TopBar user={user} site={site} />
       <Workspace
-        site={{ name: site.name, siteUrl: site.siteUrl, repo: `${site.repoOwner}/${site.repoName}` }}
-        content={content}
-        showRepo={user.role === 'staff'}
+        site={{ slug: site.slug, name: site.name, siteUrl: site.siteUrl }}
+        manifest={content.manifest}
+        publishedBlocks={Object.fromEntries(content.pages.map(p => [p.slug, p.page.blocks.map(b => b.id)]))}
+        view={viewOf(draft)}
+        transcript={chat.transcript}
+        assistantReady={!!process.env.ANTHROPIC_API_KEY}
       />
     </>
   );

@@ -8,6 +8,13 @@
       "when": 1796075276963,
       "tag": "0000_tiny_lockheed",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1796076906170,
+      "tag": "0001_steady_goliath",
+      "breakpoints": true
     }
   ]
 }

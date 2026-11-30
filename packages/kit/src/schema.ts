@@ -18,6 +18,7 @@ export type SiteManifest = {
   uploadsDir: string;
   preview: { path: string };
   fixedPages: string[];
+  reservedSlugs: string[];
   blocks: Record<string, { label: string; description?: string; uses: string[]; reusable: boolean; props: unknown }>;
   globals: Record<string, { label: string; description?: string; file: string; schema: unknown }>;
   page: unknown;
@@ -36,6 +37,7 @@ export function buildManifest(site: Site): SiteManifest {
     uploadsDir: site.uploadsDir,
     preview: { path: '/preview/{page}/{block}' },
     fixedPages: site.fixedPages,
+    reservedSlugs: site.reservedSlugs,
     blocks: Object.fromEntries(site.blocks.map(b => [b.type, {
       label: b.label,
       ...(b.description && { description: b.description }),

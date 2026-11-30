@@ -38,7 +38,7 @@ The editor reads and writes the content files and reads the manifest, all throug
 
 - `id` is kebab-case, unique on the page, stable, and doubles as the section's `#anchor` and the preview URL.
 - `type` must be a block the site declares. `props` must match that block's schema.
-- Any file in `content/pages/` is a live page at `/<slug>`, so pages the editor creates need no code. Slugs listed in `fixedPages` can't be deleted or renamed.
+- Any file in `content/pages/` is a live page at `/<slug>`, so pages the editor creates need no code. Slugs listed in `fixedPages` can't be deleted or renamed, and no page can be created at a slug in `reservedSlugs` (addresses the site's own code uses).
 
 **A global** is content used in several places (tracks, key dates, nav, contacts) and lives in one file. Blocks declare which globals they read (`uses`).
 
@@ -91,6 +91,7 @@ export default defineSite({
   globals: { tracks: defineGlobal({ label: 'Tracks', schema: f.list(…) }) },
   uploadsDir: 'public/img/uploads',  // where the editor commits images
   fixedPages: ['committee'],
+  reservedSlugs: ['schedule', 'submission'],  // routes the site's code owns: no editor pages there
 });
 ```
 

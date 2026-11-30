@@ -1,4 +1,4 @@
-import { pgTable, text, timestamp, uuid, primaryKey, index } from 'drizzle-orm/pg-core';
+import { pgTable, text, timestamp, uuid, primaryKey, index, jsonb, json, integer } from 'drizzle-orm/pg-core';
 
 /** People who can sign in. staff: draft42, sees every site. client: sees the sites they're a member of. */
 export const users = pgTable('users', {
@@ -48,3 +48,48 @@ export const sessions = pgTable('sessions', {
 
 export type User = typeof users.$inferSelect;
 export type SiteRow = typeof sites.$inferSelect;
+
+/** Each person's work in progress on a site: the changed content files and the chat so far. One per person per site. */
+export const drafts = pgTable('drafts', {
+  siteId: uuid('site_id').notNull().references(() => sites.id, { onDelete: 'cascade' }),
+  userId: uuid('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+  // json, not jsonb: jsonb reorders object keys, which would reshuffle every content file on publish
+  files: json('files').notNull().default({}),
+  /** { api, transcript }: the Claude conversation and what the chat panel shows. */
+  messages: json('messages').notNull().default({}),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+}, t => [primaryKey({ columns: [t.siteId, t.userId] })]);
+
+/** Every publish and undo: one commit each on the site's branch. */
+export const publishes = pgTable('publishes', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  siteId: uuid('site_id').notNull().references(() => sites.id, { onDelete: 'cascade' }),
+  userId: uuid('user_id').references(() => users.id, { onDelete: 'set null' }),
+  kind: text('kind', { enum: ['publish', 'undo'] }).notNull(),
+  commitSha: text('commit_sha').notNull(),
+  parentSha: text('parent_sha').notNull(),
+  summary: text('summary').notNull(),
+  changes: jsonb('changes').notNull(),
+  /** Repo paths this commit changed. */
+  files: jsonb('files').$type<string[]>().notNull(),
+  /** For an undo: the publish it reverses. */
+  undoes: uuid('undoes'),
+  /** For a publish that was undone: the undo that reversed it. */
+  undoneBy: uuid('undone_by'),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+}, t => [index('publishes_site_idx').on(t.siteId, t.createdAt)]);
+
+/** Claude API usage, per call, so cost can be tracked per site. */
+export const usage = pgTable('usage', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  siteId: uuid('site_id').notNull().references(() => sites.id, { onDelete: 'cascade' }),
+  userId: uuid('user_id').references(() => users.id, { onDelete: 'set null' }),
+  model: text('model').notNull(),
+  inputTokens: integer('input_tokens').notNull(),
+  outputTokens: integer('output_tokens').notNull(),
+  cacheReadTokens: integer('cache_read_tokens').notNull().default(0),
+  cacheWriteTokens: integer('cache_write_tokens').notNull().default(0),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+}, t => [index('usage_site_idx').on(t.siteId, t.createdAt)]);
+
+export type Publish = typeof publishes.$inferSelect;
