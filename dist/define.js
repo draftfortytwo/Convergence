@@ -49,6 +49,7 @@ export function defineSite(cfg) {
         contentDir: cfg.contentDir ?? 'content',
         uploadsDir: cfg.uploadsDir ?? 'public/uploads',
         fixedPages: cfg.fixedPages ?? [],
+        reservedSlugs: cfg.reservedSlugs ?? [],
         blockMap,
         blockSchema: blockSchema,
         pageSchema: pageSchema,

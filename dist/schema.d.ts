@@ -17,6 +17,7 @@ export type SiteManifest = {
         path: string;
     };
     fixedPages: string[];
+    reservedSlugs: string[];
     blocks: Record<string, {
         label: string;
         description?: string;

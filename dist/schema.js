@@ -13,6 +13,7 @@ export function buildManifest(site) {
         uploadsDir: site.uploadsDir,
         preview: { path: '/preview/{page}/{block}' },
         fixedPages: site.fixedPages,
+        reservedSlugs: site.reservedSlugs,
         blocks: Object.fromEntries(site.blocks.map(b => [b.type, {
                 label: b.label,
                 ...(b.description && { description: b.description }),
