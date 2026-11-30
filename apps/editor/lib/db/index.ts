@@ -29,11 +29,23 @@ function create(): DB {
 }
 
 const g = globalThis as unknown as { __convergenceDb?: DB };
-export const db: DB = g.__convergenceDb ?? (g.__convergenceDb = create());
+const real = (): DB => g.__convergenceDb ?? (g.__convergenceDb = create());
+
+/**
+ * The database, connected on first use rather than on import, so building
+ * the app (which loads every route) never needs DATABASE_URL.
+ */
+export const db: DB = new Proxy({} as DB, {
+  get(_, prop) {
+    const target = real() as unknown as Record<PropertyKey, unknown>;
+    const value = target[prop];
+    return typeof value === 'function' ? (value as (...a: unknown[]) => unknown).bind(target) : value;
+  },
+});
 
 export async function runMigrations() {
-  if (process.env.DATABASE_URL) await migrateNeon(db as never, { migrationsFolder: MIGRATIONS });
-  else await migratePglite(db, { migrationsFolder: MIGRATIONS });
+  if (process.env.DATABASE_URL) await migrateNeon(real() as never, { migrationsFolder: MIGRATIONS });
+  else await migratePglite(real(), { migrationsFolder: MIGRATIONS });
 }
 
 export { schema };
