@@ -22,7 +22,7 @@ npm install                       # at the repo root
 cp apps/editor/.env.example apps/editor/.env.local
 cd apps/editor
 npm run seed -- pesu-trident "PESU TRIDENT 2027" draftfortytwo/pesu-trident https://pesu-trident.vercel.app
-npm run invite -- you@draft42.in --staff --name "Your name"
+npm run invite -- you@draft42.in --staff --name "Your name"   # or set CONVERGENCE_ADMINS
 npm run dev                       # http://localhost:4100
 ```
 
@@ -40,25 +40,26 @@ npm test        # draft engine: patching, validation, readable changes
 
 ## Deploy on Vercel
 
-1. **New project** from `draftfortytwo/Convergence`, with **Root Directory** `apps/editor`. Vercel detects Next.js; the build compiles the kit first.
+1. **New project** from `draftfortytwo/Convergence`, with **Root Directory** `apps/editor`. The build compiles the kit and brings the database up to date (migrations run on every deploy).
 2. **Storage → Neon Postgres**, connected to the project. This sets `DATABASE_URL`.
-3. **Environment variables:**
-   - `APP_URL`: the editor's address, e.g. `https://convergence-draft42.vercel.app`
-   - `GITHUB_TOKEN`: a fine-grained token on the draftfortytwo org with *Contents: read and write* on the site repos (write is for publishing)
-   - `RESEND_API_KEY` and `MAIL_FROM`: a Resend key, and a sender on a domain verified in Resend
+3. **Settings → Deployment Protection:** the production address must be public (client teams don't have Vercel accounts). Leave protection on for previews if you like.
+4. **Environment variables**, then redeploy:
+   - `APP_URL`: the editor's production address, e.g. `https://editor-draft42.vercel.app`
+   - `CONVERGENCE_ADMINS`: draft42 staff emails, comma-separated
    - `ANTHROPIC_API_KEY`: draft42's Anthropic key (usage is tracked per site). Optionally `ANTHROPIC_MODEL`.
-4. **Deploy**, then set up the database from your machine with the production `DATABASE_URL`:
-   ```
-   cd apps/editor
-   DATABASE_URL=... npm run seed -- pesu-trident "PESU TRIDENT 2027" draftfortytwo/pesu-trident https://pesu-trident.vercel.app
-   DATABASE_URL=... npm run invite -- you@draft42.in --staff
-   ```
-5. In **TRIDENT's** Vercel project, set `CONVERGENCE_EDITOR_ORIGINS` to the editor's address and redeploy TRIDENT, so its previews show in the editor.
+   - `GITHUB_TOKEN`: a fine-grained token on the draftfortytwo org with *Contents: read and write* on the site repos
+   - `RESEND_API_KEY` and `MAIL_FROM`: a Resend key, and a sender on a domain verified in Resend
+5. **Sign in** with an admin email, open **Admin**, add the site (the editor checks the repo is set up for convergence) and invite its editors.
+6. In the **site's** Vercel project, set `CONVERGENCE_EDITOR_ORIGINS` to the editor's address and **redeploy the site**. Its preview pages are built with this value, so it only takes effect after a deploy.
 
 ## Managing people
 
+Staff do this on the **Admin** page: add sites, invite clients to one or more sites, invite staff, remove access. Invited people sign in at `/login`; nothing is emailed until they ask for a link.
+
+The same is possible from a terminal against any database (`DATABASE_URL=… ` for production):
+
 ```
-npm run invite -- person@client.org --site pesu-trident --name "Name"   # client, one site
-npm run invite -- person@client.org --site another-site                  # add another site
-npm run invite -- colleague@draft42.in --staff                           # draft42, all sites
+npm run seed -- <slug> "<name>" <owner/repo> <site url>
+npm run invite -- person@client.org --site pesu-trident --name "Name"
+npm run invite -- colleague@draft42.in --staff
 ```

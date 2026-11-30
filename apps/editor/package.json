@@ -3,10 +3,10 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "prebuild": "npm run build -w @draft42/convergence-kit --prefix ../..",
-    "dev": "next dev -p 4100",
+    "prebuild": "npm run build -w @draft42/convergence-kit --prefix ../.. && tsx scripts/migrate.ts --if-configured",
+    "dev": "tsx scripts/migrate.ts && next dev -p 4100",
     "build": "next build",
-    "start": "next start -p 4100",
+    "start": "tsx scripts/migrate.ts && next start -p 4100",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "tsx scripts/migrate.ts",
     "seed": "tsx scripts/seed.ts",

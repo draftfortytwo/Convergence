@@ -1,7 +1,7 @@
 import 'server-only';
 import crypto from 'node:crypto';
 import { cookies } from 'next/headers';
-import { redirect } from 'next/navigation';
+import { notFound, redirect } from 'next/navigation';
 import { and, eq, gt, isNull, lt } from 'drizzle-orm';
 import { db, schema } from './db';
 import type { User } from './db/schema';
@@ -21,7 +21,7 @@ export const normaliseEmail = (email: string) => email.trim().toLowerCase();
  * the form doesn't reveal who has access.
  */
 export async function createLoginToken(email: string): Promise<{ token: string; user: User } | null> {
-  const [user] = await db.select().from(schema.users).where(eq(schema.users.email, normaliseEmail(email)));
+  const user = await findOrBootstrap(normaliseEmail(email));
   if (!user) return null;
   // clear this user's expired links while we're here
   await db.delete(schema.loginTokens).where(and(eq(schema.loginTokens.userId, user.id), lt(schema.loginTokens.expiresAt, new Date())));
@@ -30,6 +30,30 @@ export async function createLoginToken(email: string): Promise<{ token: string; 
     tokenHash: sha256(token), userId: user.id, expiresAt: new Date(Date.now() + LINK_MINUTES * 60_000),
   });
   return { token, user };
+}
+
+/**
+ * Emails in CONVERGENCE_ADMINS (comma-separated) are draft42 staff: they're
+ * created as staff the first time they ask to sign in, so a new deployment
+ * needs no database setup by hand. Everyone else must be invited.
+ */
+export function adminEmails(): string[] {
+  return (process.env.CONVERGENCE_ADMINS ?? '').split(',').map(normaliseEmail).filter(Boolean);
+}
+
+async function findOrBootstrap(email: string): Promise<User | null> {
+  const [user] = await db.select().from(schema.users).where(eq(schema.users.email, email));
+  const admin = adminEmails().includes(email);
+  if (user) {
+    if (admin && user.role !== 'staff') {
+      const [up] = await db.update(schema.users).set({ role: 'staff' }).where(eq(schema.users.id, user.id)).returning();
+      return up;
+    }
+    return user;
+  }
+  if (!admin) return null;
+  const [created] = await db.insert(schema.users).values({ email, role: 'staff' }).onConflictDoNothing().returning();
+  return created ?? (await db.select().from(schema.users).where(eq(schema.users.email, email)))[0] ?? null;
 }
 
 /** Uses up a sign-in token and starts a session. False if the link is unknown, used or expired. */
@@ -58,6 +82,13 @@ export async function currentUser(): Promise<User | null> {
     .innerJoin(schema.users, eq(schema.sessions.userId, schema.users.id))
     .where(and(eq(schema.sessions.idHash, sha256(id)), gt(schema.sessions.expiresAt, new Date())));
   return row?.user ?? null;
+}
+
+/** The signed-in staff member; anyone else gets a 404. */
+export async function requireStaff(): Promise<User> {
+  const user = await requireUser();
+  if (user.role !== 'staff') notFound();
+  return user;
 }
 
 /** The signed-in user; sends anyone else to the sign-in page. */
