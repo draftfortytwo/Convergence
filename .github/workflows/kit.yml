@@ -1,0 +1,29 @@
+name: kit
+
+# Tests the kit on every push and PR; on main, publishes the built kit to the
+# `kit` branch that sites install from.
+on:
+  push:
+    branches: [main]
+    paths: ['packages/kit/**', 'scripts/publish-kit-branch.sh', '.github/workflows/kit.yml']
+  pull_request:
+    paths: ['packages/kit/**']
+
+permissions:
+  contents: write
+
+jobs:
+  kit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npm run build -w packages/kit
+      - run: npm test -w packages/kit
+      - if: github.event_name == 'push'
+        run: scripts/publish-kit-branch.sh
+        env:
+          GIT_AUTHOR_NAME: github-actions[bot]
+          GIT_AUTHOR_EMAIL: 41898748+github-actions[bot]@users.noreply.github.com

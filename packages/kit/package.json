@@ -1,0 +1,56 @@
+{
+  "name": "@draft42/convergence-kit",
+  "version": "0.1.0",
+  "description": "The site kit for convergence, draft42’s chat-based content editor",
+  "scripts": {
+    "build": "tsc && chmod +x dist/cli.js",
+    "test": "node --test test/*.test.mjs"
+  },
+  "license": "UNLICENSED",
+  "devDependencies": {
+    "@types/node": "^22.20.7",
+    "@types/react": "^19.3.3",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "typescript": "^5.9.3",
+    "zod": "^4.6.7"
+  },
+  "dependencies": {
+    "tsx": "^4.23.15"
+  },
+  "type": "module",
+  "files": [
+    "dist",
+    "README.md"
+  ],
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./server": {
+      "types": "./dist/server.d.ts",
+      "default": "./dist/server.js"
+    },
+    "./react": {
+      "types": "./dist/react/index.d.ts",
+      "default": "./dist/react/index.js"
+    },
+    "./react/client": {
+      "types": "./dist/react/client.d.ts",
+      "default": "./dist/react/client.js"
+    }
+  },
+  "bin": {
+    "convergence": "dist/cli.js"
+  },
+  "peerDependencies": {
+    "react": ">=19",
+    "zod": "^4.0.0"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/draftfortytwo/convergence",
+    "directory": "packages/kit"
+  }
+}
