@@ -5,6 +5,7 @@ import type { SiteRow, User } from '../db/schema';
 import type { Draft } from '../draft/draft';
 import { stablePrompt, statePrompt } from './prompt';
 import { runTool, TOOLS, type ToolOutcome } from './tools';
+import { closeOpenTurn, forRequest, isFreshUserMessage } from './history';
 
 /** What the chat panel shows: people's messages, Claude's replies, and a short line for each action. */
 export type TranscriptItem =
@@ -46,20 +47,21 @@ export async function* converse(opts: {
   if (!process.env.ANTHROPIC_API_KEY) throw new AssistantUnavailable('The assistant isn’t set up yet (ANTHROPIC_API_KEY is missing).');
   const client = new Anthropic();
 
-  chat.api.push({ role: 'user', content: text });
+  closeOpenTurn(chat.api);
+  // the draft's current state travels with the message, not in the system prompt: Claude's thinking is
+  // bound to the system prompt it was written under, so the system prompt must not change between steps
+  chat.api.push({ role: 'user', content: [{ type: 'text', text: `<site_state>\n${statePrompt(draft)}\n</site_state>` }, { type: 'text', text }] });
   chat.transcript.push({ kind: 'user', text });
   trim(chat);
+  const system = [{ type: 'text' as const, text: stablePrompt(site.name, site.siteUrl, draft), cache_control: { type: 'ephemeral' as const } }];
 
   for (let round = 0; round < MAX_ROUNDS; round++) {
     const stream = client.messages.stream({
       model: MODEL(),
       max_tokens: 4096,
-      system: [
-        { type: 'text', text: stablePrompt(site.name, site.siteUrl, draft), cache_control: { type: 'ephemeral' } },
-        { type: 'text', text: statePrompt(draft) },
-      ],
+      system,
       tools: TOOLS,
-      messages: chat.api,
+      messages: forRequest(chat.api),
     });
 
     let replyText = '';
@@ -108,7 +110,7 @@ export async function* converse(opts: {
 function trim(chat: Chat) {
   if (chat.api.length <= MAX_API_MESSAGES) return;
   let start = chat.api.length - MAX_API_MESSAGES;
-  while (start < chat.api.length && !(chat.api[start].role === 'user' && typeof chat.api[start].content === 'string')) start++;
+  while (start < chat.api.length && !isFreshUserMessage(chat.api[start])) start++;
   chat.api = chat.api.slice(start);
   chat.transcript = chat.transcript.slice(-80);
 }

@@ -9,6 +9,7 @@
  */
 import http from 'node:http';
 import fs from 'node:fs';
+import crypto from 'node:crypto';
 
 const PORT = Number(process.env.PORT ?? 4300);
 const LOG = process.env.FAKE_CLAUDE_LOG ?? '/tmp/fake-claude.jsonl';
@@ -48,11 +49,35 @@ const SCRIPTS = [
   },
 ];
 
+const fresh = m => m.role === 'user' && (typeof m.content === 'string' || !m.content.some(b => b.type === 'tool_result'));
+const textOf = m => (typeof m.content === 'string' ? m.content : m.content.filter(b => b.type === 'text').map(b => b.text).join('\n'));
+
+/**
+ * The real API's rules for thinking blocks: a block's signature is bound to the
+ * system prompt it was written under, and in a tool-use turn the latest
+ * assistant message must come back with its thinking.
+ */
+function check(body) {
+  const sig = 'sig:' + crypto.createHash('sha256').update(JSON.stringify(body.system ?? '')).digest('hex').slice(0, 16);
+  for (const [i, m] of body.messages.entries()) {
+    if (m.role !== 'assistant' || typeof m.content === 'string') continue;
+    for (const [j, b] of m.content.entries()) {
+      if (b.type === 'thinking' && b.signature !== sig) return `messages.${i}.content.${j}: Invalid \`signature\` in \`thinking\` block. The \`system\` prompt differs from the one this block was created with.`;
+    }
+  }
+  const last = body.messages[body.messages.length - 1];
+  if (last && !fresh(last)) {
+    const prev = body.messages[body.messages.length - 2];
+    if (!prev?.content?.some?.(b => b.type === 'thinking')) return 'The latest assistant message in a tool-use turn must include its thinking block.';
+  }
+  return { sig };
+}
+
 function reply(body) {
   const msgs = body.messages;
   let lastUser = msgs.length - 1;
-  while (lastUser >= 0 && typeof msgs[lastUser].content !== 'string') lastUser--;
-  const said = msgs[lastUser]?.content ?? '';
+  while (lastUser >= 0 && !fresh(msgs[lastUser])) lastUser--;
+  const said = msgs[lastUser] ? textOf(msgs[lastUser]).replace(/<site_state>[\s\S]*?<\/site_state>/, '') : '';
   const step = msgs.slice(lastUser + 1).filter(m => m.role === 'assistant').length;
   const script = SCRIPTS.find(s => s.match.test(said));
   if (!script) return { text: 'I can help with that. What exactly would you like to change?' };
@@ -66,6 +91,13 @@ http.createServer((req, res) => {
   req.on('data', c => (raw += c));
   req.on('end', () => {
     const body = JSON.parse(raw);
+    const checked = check(body);
+    if (typeof checked === 'string') {
+      fs.appendFileSync(LOG, JSON.stringify({ at: Date.now(), rejected: checked }) + '\n');
+      res.writeHead(400, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify({ type: 'error', error: { type: 'invalid_request_error', message: checked } }));
+      return;
+    }
     const r = reply(body);
     fs.appendFileSync(LOG, JSON.stringify({ at: Date.now(), reply: r, request: body }) + '\n');
     res.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-cache' });
@@ -73,6 +105,12 @@ http.createServer((req, res) => {
     const id = `msg_fake_${++n}`;
     send('message_start', { message: { id, type: 'message', role: 'assistant', model: body.model, content: [], stop_reason: null, stop_sequence: null, usage: { input_tokens: 1200, output_tokens: 1, cache_read_input_tokens: 900, cache_creation_input_tokens: 0 } } });
     let i = 0;
+    // every reply starts with thinking, signed for this system prompt
+    send('content_block_start', { index: i, content_block: { type: 'thinking', thinking: '', signature: '' } });
+    send('content_block_delta', { index: i, delta: { type: 'thinking_delta', thinking: 'Working out what to change.' } });
+    send('content_block_delta', { index: i, delta: { type: 'signature_delta', signature: checked.sig } });
+    send('content_block_stop', { index: i });
+    i++;
     if (r.text) {
       send('content_block_start', { index: i, content_block: { type: 'text', text: '' } });
       for (const piece of r.text.match(/.{1,12}/gs)) send('content_block_delta', { index: i, delta: { type: 'text_delta', text: piece } });
