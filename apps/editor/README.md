@@ -4,7 +4,7 @@ The web app client teams use to edit their sites by chatting. Sign in, pick a si
 
 ## How it works
 
-- **Sign-in:** invite-only email links. A link works once, lasts 15 minutes, and has to be confirmed with a button press, so email scanners that open links can't use it up. Sessions last 30 days. The sign-in form never reveals whether an email has access.
+- **Sign-in:** invite-only email links, or, until email is set up, passwords from the `CONVERGENCE_LOGINS` environment variable. A link works once, lasts 15 minutes, and has to be confirmed with a button press, so email scanners that open links can't use it up. Sessions last 30 days. The sign-in form never reveals whether an email has access.
 - **Who sees what:** `staff` (draft42) see every site and its repo; `client` users see only the sites they've been added to. A site you can't open returns "not found".
 - **Site content** is read from GitHub at the latest commit of the site's branch: `convergence.schema.json`, `content/pages/*.json` and `content/globals/*.json`. The editor never reads a site's code.
 - **Chat:** Claude (Anthropic API, `ANTHROPIC_MODEL`, default `claude-sonnet-5-5`) works through tools that can only read content, read the site's block rules, and change content files. Every edit is validated against the site's schema (unknown fields are refused, not dropped); a refused edit comes back to Claude with the problems, and it retries. There is no tool for code, design, menus or publishing.
@@ -49,6 +49,7 @@ npm test        # draft engine: patching, validation, readable changes
    - `ANTHROPIC_API_KEY`: draft42's Anthropic key (usage is tracked per site). Optionally `ANTHROPIC_MODEL`.
    - `GITHUB_TOKEN`: a fine-grained token on the draftfortytwo org with *Contents: read and write* on the site repos
    - `RESEND_API_KEY` and `MAIL_FROM`: a Resend key, and a sender on a domain verified in Resend
+   - Or, until email is set up: `CONVERGENCE_LOGINS`, `email:password` pairs separated by commas (no commas in passwords). Never put these in the code: the repo is public. A password only works for admins and invited people; five wrong guesses lock that email for 15 minutes.
 5. **Sign in** with an admin email, open **Admin**, add the site (the editor checks the repo is set up for convergence) and invite its editors.
 6. In the **site's** Vercel project, set `CONVERGENCE_EDITOR_ORIGINS` to the editor's address and **redeploy the site**. Its preview pages are built with this value, so it only takes effect after a deploy.
 

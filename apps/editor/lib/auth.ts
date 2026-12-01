@@ -63,15 +63,68 @@ export async function redeemLoginToken(token: string): Promise<boolean> {
     .where(and(eq(schema.loginTokens.tokenHash, sha256(token)), isNull(schema.loginTokens.usedAt), gt(schema.loginTokens.expiresAt, new Date())))
     .returning();
   if (!row) return false;
+  await startSession(row.userId);
+  return true;
+}
 
+async function startSession(userId: string) {
   const sessionId = newToken();
   const expiresAt = new Date(Date.now() + SESSION_DAYS * 864e5);
-  await db.insert(schema.sessions).values({ idHash: sha256(sessionId), userId: row.userId, expiresAt });
-  await db.update(schema.users).set({ lastLoginAt: new Date() }).where(eq(schema.users.id, row.userId));
+  await db.insert(schema.sessions).values({ idHash: sha256(sessionId), userId, expiresAt });
+  await db.update(schema.users).set({ lastLoginAt: new Date() }).where(eq(schema.users.id, userId));
   (await cookies()).set(SESSION_COOKIE, sessionId, {
     httpOnly: true, secure: process.env.NODE_ENV === 'production', sameSite: 'lax', path: '/', expires: expiresAt,
   });
-  return true;
+}
+
+// ── password sign-in (interim, until email links are set up) ──────────
+
+/**
+ * CONVERGENCE_LOGINS holds "email:password" pairs, comma-separated, set in
+ * the editor's Vercel environment (never in the code: the repo is public).
+ * A matching pair signs in the same person an email link would: staff if
+ * listed in CONVERGENCE_ADMINS, otherwise only someone already invited.
+ */
+function passwordLogins(): Map<string, string> {
+  const out = new Map<string, string>();
+  for (const pair of (process.env.CONVERGENCE_LOGINS ?? '').split(',')) {
+    const i = pair.indexOf(':');
+    if (i > 0) out.set(normaliseEmail(pair.slice(0, i)), pair.slice(i + 1).trim());
+  }
+  return out;
+}
+
+export const passwordSignInEnabled = () => passwordLogins().size > 0;
+export const emailSignInEnabled = () => !!process.env.RESEND_API_KEY || !process.env.VERCEL;
+
+const LOCK_AFTER = 5;
+const LOCK_MINUTES = 15;
+const failures = new Map<string, { count: number; until: number }>();
+
+export type PasswordResult = 'ok' | 'wrong' | 'locked';
+
+export async function signInWithPassword(emailInput: string, password: string): Promise<PasswordResult> {
+  const email = normaliseEmail(emailInput);
+  const f = failures.get(email);
+  if (f && f.count >= LOCK_AFTER && f.until > Date.now()) return 'locked';
+
+  const expected = passwordLogins().get(email);
+  // compare digests in constant time, and do the same work when the email isn't listed
+  const ok = crypto.timingSafeEqual(
+    crypto.createHash('sha256').update(password).digest(),
+    crypto.createHash('sha256').update(expected ?? crypto.randomBytes(16).toString('hex')).digest(),
+  ) && expected !== undefined && expected.length > 0;
+  const user = ok ? await findOrBootstrap(email) : null;
+
+  if (!user) {
+    const count = (f && f.until > Date.now() ? f.count : 0) + 1;
+    failures.set(email, { count, until: Date.now() + LOCK_MINUTES * 60_000 });
+    await new Promise(r => setTimeout(r, 400));
+    return 'wrong';
+  }
+  failures.delete(email);
+  await startSession(user.id);
+  return 'ok';
 }
 
 /** The signed-in user, or null. */
