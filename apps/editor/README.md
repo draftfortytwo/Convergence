@@ -1,4 +1,4 @@
-# convergence editor
+# Loop, the editor
 
 The web app client teams use to edit their sites by chatting. Sign in, pick a site, ask for a change in your own words; Claude drafts it, the preview shows the draft, the changes list shows old → new, and Publish puts it live. Every publish is in History with one-click undo.
 

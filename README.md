@@ -1,10 +1,10 @@
-# convergence
+# Loop
 
-draft42's chat-based content editor for client websites. Client teams fix typos, swap images, add and remove cards, update dates and build new pages from the site's own blocks by chatting. They never touch code or design.
+draft42's chat-based content editor for client websites. (The repo, the site kit and its settings keep the working name *convergence*.) Client teams fix typos, swap images, add and remove cards, update dates and build new pages from the site's own blocks by chatting. They never touch code or design.
 
 | | |
 |---|---|
-| `packages/kit` | **convergence-kit**: the contract every convergence site follows (content as JSON, a Zod schema, a block library and a preview route). See its [README](packages/kit/README.md). |
+| `packages/kit` | **convergence-kit**: the contract every Loop site follows (content as JSON, a Zod schema, a block library and a preview route). See its [README](packages/kit/README.md). |
 | `apps/editor` | **The editor**: invite-only sign-in; chat with Claude to change content, a live draft preview with old → new changes, publish straight to `main`, and history with one-click undo. See its [README](apps/editor/README.md) to run or deploy it. |
 
 ## Using the kit in a site

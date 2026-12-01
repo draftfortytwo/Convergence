@@ -54,7 +54,7 @@ function describe(c: Change) {
 function message(title: string, changes: Change[], user: User) {
   const lines = changes.slice(0, 40).map(c => `- ${describe(c)}`);
   if (changes.length > 40) lines.push(`- …and ${changes.length - 40} more`);
-  return `${title}\n\n${lines.join('\n')}\n\nPublished by ${user.name ?? user.email} <${user.email}> with convergence`;
+  return `${title}\n\n${lines.join('\n')}\n\nPublished by ${user.name ?? user.email} <${user.email}> with Loop`;
 }
 
 /**

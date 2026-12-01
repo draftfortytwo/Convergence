@@ -13,7 +13,7 @@ export default async function Login() {
   return (
     <main className="auth">
       <div className="auth-card">
-        <Mark dark />
+        <Mark dark large />
         <h1>Sign in</h1>
         <p>Edit your website by chatting. Access is by invitation from draft42.</p>
         <LoginForm password={passwordSignInEnabled()} email={emailSignInEnabled()} />

@@ -6,7 +6,7 @@ import '@fontsource/jetbrains-mono/400.css';
 import './globals.css';
 
 export const metadata: Metadata = {
-  title: { default: 'convergence', template: '%s · convergence' },
+  title: { default: 'Loop', template: '%s · Loop' },
   description: 'Edit your draft42 website by chatting.',
   robots: { index: false, follow: false },
 };

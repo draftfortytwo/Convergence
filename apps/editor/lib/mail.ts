@@ -12,12 +12,12 @@ export async function sendSignInLink(to: string, link: string) {
     method: 'POST',
     headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
     body: JSON.stringify({
-      from: process.env.MAIL_FROM ?? 'convergence <convergence@draft42.in>',
+      from: process.env.MAIL_FROM ?? 'Loop <loop@draft42.in>',
       to,
-      subject: 'Sign in to convergence',
-      text: `Sign in to convergence:\n\n${link}\n\nThe link works once and expires in 15 minutes. If you didn't ask for it, you can ignore this email.`,
+      subject: 'Sign in to Loop',
+      text: `Sign in to Loop:\n\n${link}\n\nThe link works once and expires in 15 minutes. If you didn't ask for it, you can ignore this email.`,
       html: `<div style="font-family:Roboto,Arial,sans-serif;color:#0B1F3A;max-width:480px">
-<p style="font-size:18px;font-weight:700;margin:0 0 16px">Sign in to convergence</p>
+<p style="font-size:18px;font-weight:700;margin:0 0 16px">Sign in to Loop</p>
 <p><a href="${link}" style="display:inline-block;background:#0B1F3A;color:#fff;padding:12px 20px;border-radius:8px;text-decoration:none;font-weight:500">Sign in</a></p>
 <p style="color:#5A6678;font-size:13px">The link works once and expires in 15 minutes. If you didn't ask for it, you can ignore this email.</p></div>`,
     }),

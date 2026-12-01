@@ -10,7 +10,7 @@ export type FormState = { ok?: string; error?: string };
 
 const SLUG = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 
-/** Adds a site, or updates one with the same slug. Checks the repo is readable and set up for convergence first. */
+/** Adds a site, or updates one with the same slug. Checks the repo is readable and set up for Loop (the convergence kit) first. */
 export async function saveSite(_: FormState, form: FormData): Promise<FormState> {
   await requireStaff();
   const name = String(form.get('name') ?? '').trim();

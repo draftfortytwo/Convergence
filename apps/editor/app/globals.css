@@ -48,7 +48,10 @@ button { font: inherit; color: inherit; }
 
 /* wordmark */
 .mark { display: inline-flex; align-items: center; gap: 10px; font-weight: 700; letter-spacing: -.01em; text-decoration: none; }
-.mark-glyph { width: 22px; height: 22px; display: block; }
+.mark-glyph { height: 22px; width: auto; display: block; }
+.mark { font-size: 16px; }
+.mark--large { font-size: 22px; gap: 14px; }
+.mark--large .mark-glyph { height: 40px; }
 
 /* sign-in */
 .auth { min-height: 100%; display: grid; place-items: center; padding: 24px; }

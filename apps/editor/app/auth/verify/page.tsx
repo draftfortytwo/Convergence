@@ -15,10 +15,10 @@ export default async function Verify({ searchParams }: { searchParams: Promise<{
   return (
     <main className="auth">
       <div className="auth-card">
-        <Mark dark />
+        <Mark dark large />
         {token && !expired ? (
           <>
-            <h1>Continue to convergence</h1>
+            <h1>Continue to Loop</h1>
             <p>You’re signing in on this device.</p>
             <form action={signIn}>
               <input type="hidden" name="token" value={token} />
