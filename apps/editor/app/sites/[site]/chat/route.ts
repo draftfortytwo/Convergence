@@ -4,6 +4,7 @@ import { readSite, SiteReadError } from '@/lib/github';
 import { loadDraft, saveDraft } from '@/lib/publish';
 import { converse, AssistantUnavailable } from '@/lib/assistant/run';
 import { viewOf } from '@/lib/view/state';
+import Anthropic from '@anthropic-ai/sdk';
 
 export const maxDuration = 120;
 
@@ -42,7 +43,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ site: s
       } catch (e) {
         const known = e instanceof AssistantUnavailable || e instanceof SiteReadError;
         if (!known) console.error('[convergence] chat failed', e);
-        send({ type: 'error', message: known ? (e as Error).message : 'Something went wrong talking to the assistant. Try again.' });
+        send({ type: 'error', message: known ? (e as Error).message : explain(e, user.role === 'staff') });
       } finally {
         busy.delete(key);
         controller.close();
@@ -50,4 +51,24 @@ export async function POST(req: Request, { params }: { params: Promise<{ site: s
     },
   });
   return new Response(stream, { headers: { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-store', 'X-Accel-Buffering': 'no' } });
+}
+
+/**
+ * A failure in plain words. Anthropic API errors say what to fix (key,
+ * credit, model, rate limit); staff also see the underlying message, so a
+ * setup problem can be diagnosed without opening Vercel's logs.
+ */
+function explain(e: unknown, staff: boolean): string {
+  const generic = 'Something went wrong talking to the assistant. Try again.';
+  if (e instanceof Anthropic.APIError) {
+    const detail = staff ? ` (Anthropic ${e.status ?? ''}: ${e.message})` : '';
+    if (e.status === 401) return `The assistant’s API key isn’t valid. draft42 needs to check ANTHROPIC_API_KEY.${detail}`;
+    if (e.status === 403) return `The assistant’s API key isn’t allowed to do this. draft42 needs to check the Anthropic account.${detail}`;
+    if (e.status === 404) return `The assistant’s model isn’t available on this account. draft42 needs to check ANTHROPIC_MODEL.${detail}`;
+    if (e.status === 429) return `The assistant is busy (rate limit). Wait a minute and try again.${detail}`;
+    if (e.status === 400 && /credit|billing|balance/i.test(e.message)) return `The Anthropic account is out of credit. draft42 needs to top it up.${detail}`;
+    if (e.status === 529 || (e.status ?? 0) >= 500) return `Anthropic’s service is having trouble right now. Try again shortly.${detail}`;
+    return `${generic}${detail}`;
+  }
+  return staff && e instanceof Error ? `${generic} (${e.name}: ${e.message.slice(0, 200)})` : generic;
 }
