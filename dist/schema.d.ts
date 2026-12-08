@@ -18,6 +18,8 @@ export type SiteManifest = {
     };
     fixedPages: string[];
     reservedSlugs: string[];
+    /** The page served at /, if the site has one as content. */
+    homePage?: string;
     blocks: Record<string, {
         label: string;
         description?: string;

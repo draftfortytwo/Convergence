@@ -92,6 +92,7 @@ export default defineSite({
   uploadsDir: 'public/img/uploads',  // where the editor commits images
   fixedPages: ['committee'],
   reservedSlugs: ['schedule', 'submission'],  // routes the site's code owns: no editor pages there
+  homePage: 'home',                           // content/pages/home.json is served at /
 });
 ```
 

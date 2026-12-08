@@ -14,6 +14,7 @@ export function buildManifest(site) {
         preview: { path: '/preview/{page}/{block}' },
         fixedPages: site.fixedPages,
         reservedSlugs: site.reservedSlugs,
+        ...(site.homePage && { homePage: site.homePage }),
         blocks: Object.fromEntries(site.blocks.map(b => [b.type, {
                 label: b.label,
                 ...(b.description && { description: b.description }),

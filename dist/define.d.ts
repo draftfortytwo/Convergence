@@ -36,10 +36,13 @@ export type SiteConfig<B extends readonly BlockDef[] = readonly BlockDef[], G ex
     fixedPages?: string[];
     /** Addresses the site's own code already uses (e.g. "schedule"), where the editor mustn't create pages. */
     reservedSlugs?: string[];
+    /** The page served at / (e.g. "home"). The editor shows it as / rather than /home. */
+    homePage?: string;
 };
-export type Site<B extends readonly BlockDef[] = readonly BlockDef[], G extends Record<string, GlobalDef> = Record<string, GlobalDef>> = Required<Omit<SiteConfig<B, G>, 'fixedPages' | 'reservedSlugs'>> & {
+export type Site<B extends readonly BlockDef[] = readonly BlockDef[], G extends Record<string, GlobalDef> = Record<string, GlobalDef>> = Required<Omit<SiteConfig<B, G>, 'fixedPages' | 'reservedSlugs' | 'homePage'>> & {
     fixedPages: string[];
     reservedSlugs: string[];
+    homePage?: string;
     blockMap: Record<string, BlockDef>;
     /** Schema for one entry in a page's `blocks` list. */
     blockSchema: z.ZodType<BlockEntry<B>>;
