@@ -37,8 +37,10 @@ export default function Workspace({ site, manifest, publishedBlocks, view: initi
   const [tab, setTab] = useState<'chat' | 'content'>('chat');
   useEffect(() => { setView(initialView); }, [initialView]);
 
-  const { pages, globals, changes } = view;
-  const sel = resolveSelection(params, view, manifest);
+  const { globals, changes } = view;
+  // the home page first, then the rest in their usual order
+  const pages = [...view.pages].sort((x, y) => Number(y.slug === manifest.homePage) - Number(x.slug === manifest.homePage));
+  const sel = resolveSelection(params, { ...view, pages }, manifest);
   const select = useCallback((s: Selection) => {
     router.replace(s.kind === 'block' ? `?page=${s.page}&block=${s.block}` : `?global=${s.name}`, { scroll: false });
   }, [router]);
