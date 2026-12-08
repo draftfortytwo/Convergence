@@ -1,4 +1,5 @@
 import type { Draft } from '../draft/draft';
+import { pagePath } from '../paths';
 
 /**
  * The assistant's instructions, in two parts: a stable part (rules and the
@@ -37,7 +38,7 @@ ${globals}`;
 
 export function statePrompt(draft: Draft) {
   const pages = draft.pages().map(({ slug, page, status }) =>
-    `- /${slug} "${page.title}"${status === 'new' ? ' (new, not published yet)' : status === 'changed' ? ' (has pending changes)' : ''}${draft.manifest.fixedPages.includes(slug) ? ' [fixed]' : ''}: ${page.blocks.map(b => `${b.id} (${b.type})`).join(', ')}`,
+    `- ${pagePath(draft.manifest, slug)} (page "${slug}") "${page.title}"${status === 'new' ? ' (new, not published yet)' : status === 'changed' ? ' (has pending changes)' : ''}${draft.manifest.fixedPages.includes(slug) ? ' [fixed]' : ''}: ${page.blocks.map(b => `${b.id} (${b.type})`).join(', ')}`,
   ).join('\n') || '- none yet';
   const changes = draft.changes();
   return `Current pages (in the draft):

@@ -94,6 +94,14 @@ function diffList(schema: JsonSchema, a: unknown[], b: unknown[], where: string[
       if (j !== undefined) { edited.push([i, j]); usedA.add(i); usedB.add(j); }
     }
   }
+  // an item whose name changed but nothing else did is the same item, renamed
+  if (labelKey) {
+    const rest = (v: unknown) => (isObj(v) ? Object.fromEntries(Object.entries(v).filter(([k]) => k !== labelKey)) : v);
+    for (const i of restA.filter(i => !usedA.has(i))) {
+      const j = restB.find(j => !usedB.has(j) && isObj(a[i]) && isObj(b[j]) && Object.keys(rest(a[i]) as object).length > 0 && equal(rest(a[i]), rest(b[j])));
+      if (j !== undefined) { edited.push([i, j]); usedA.add(i); usedB.add(j); }
+    }
+  }
   // items with names that didn't match are different items (one removed, one added), never paired by position
   const named = (v: unknown) => !!labelKey && isObj(v) && typeof v[labelKey] === 'string' && v[labelKey] !== '';
   const leftA = restA.filter(i => !usedA.has(i) && !named(a[i]));

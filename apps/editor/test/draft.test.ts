@@ -79,3 +79,11 @@ test('new page, reordering, globals, and the fixed-page rule', () => {
   assert.ok(all.includes('Tracks › Trustworthy Systems › Co-Chair: changed "Dr. Sapna VM" → "Dr. Sapna V M"'), all.join('\n'));
   assert.deepEqual(d.problems(), []);
 });
+
+test('a name change reads as a change, not a removal and an addition', () => {
+  const d = new Draft(published());
+  d.editPage('committee', [{ op: 'replace', path: '/blocks/patrons/props/groups/0/people/1/name', value: 'Dr. Jawahar D.' }]);
+  const c = fmt(d.changes());
+  assert.equal(c.length, 1, c.join('\n'));
+  assert.match(c[0], /› Name: changed ".+" → "Dr\. Jawahar D\."$/);
+});

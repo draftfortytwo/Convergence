@@ -11,6 +11,7 @@ import Fields, { type JsonSchema } from './Fields';
 import Preview from './Preview';
 import Chat from './Chat';
 import Changes from './Changes';
+import { pagePath } from '@/lib/paths';
 
 type Props = {
   site: { slug: string; name: string; siteUrl: string };
@@ -67,7 +68,7 @@ export default function Workspace({ site, manifest, publishedBlocks, view: initi
             <button className="nav-item" onClick={() => p.blocks[0] && select({ kind: 'block', page: slug, block: p.blocks[0].id })}>
               <File size={16} /><span className="nav-page-title">{p.title}</span>
               {status !== 'published' && <span className={`dot dot--${status}`} title={status === 'new' ? 'New page' : 'Has changes'} />}
-              <span className="mono">/{slug}</span>
+              <span className="mono">{pagePath(manifest, slug)}</span>
             </button>
             <ul className="nav-blocks">
               {p.blocks.map(b => {
@@ -131,6 +132,7 @@ export default function Workspace({ site, manifest, publishedBlocks, view: initi
             <Preview
               siteUrl={site.siteUrl}
               page={sel.page}
+              path={pagePath(manifest, sel.page)}
               block={block}
               globals={blockGlobals}
               published={(publishedBlocks[sel.page] ?? []).includes(block.id)}

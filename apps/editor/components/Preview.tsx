@@ -10,6 +10,8 @@ const READY_TIMEOUT = 8000;
 type Props = {
   siteUrl: string;
   page: string;
+  /** The page's address on the live site, e.g. / or /committee. */
+  path: string;
   block: { id: string; type: string; props: unknown };
   /** Site-wide content this block shows, as it stands in the draft. */
   globals: Record<string, unknown>;
@@ -25,7 +27,7 @@ type Props = {
  * block's own preview route doesn't answer (e.g. a page published moments
  * ago, before the site has redeployed), it falls back to the draft-only route.
  */
-export default function Preview({ siteUrl, page, block, globals, published, drafted }: Props) {
+export default function Preview({ siteUrl, page, path, block, globals, published, drafted }: Props) {
   const siteOrigin = new URL(siteUrl).origin;
   const ownSrc = `${siteUrl}/preview/${page}/${block.id}`;
   const newSrc = `${siteUrl}/preview/${NEW_PAGE}/${block.type}`;
@@ -94,13 +96,13 @@ export default function Preview({ siteUrl, page, block, globals, published, draf
           <span className={`pv-dot${status === 'ready' ? (drafted ? ' pv-dot--draft' : ' pv-dot--ready') : status === 'blocked' ? ' pv-dot--blocked' : ''}`} />
           {status === 'ready' ? (drafted ? 'Draft preview' : 'Live preview') : status === 'blocked' ? 'Preview unavailable' : 'Loading'}
         </span>
-        <span className="pv-path">/{page}#{block.id}</span>
+        <span className="pv-path">{path}#{block.id}</span>
         <div className="pv-tools">
           <div className="seg" role="group" aria-label="Preview width">
             <button aria-pressed={device === 'desktop'} onClick={() => setDevice('desktop')} title="Desktop"><Desktop size={16} /></button>
             <button aria-pressed={device === 'mobile'} onClick={() => setDevice('mobile')} title="Mobile"><DeviceMobile size={16} /></button>
           </div>
-          {published && <a className="icon-link" href={`${siteUrl}/${page}#${block.id}`} target="_blank" rel="noreferrer">Live page <ArrowSquareOut size={14} /></a>}
+          {published && <a className="icon-link" href={`${siteUrl}${path}#${block.id}`} target="_blank" rel="noreferrer">Live page <ArrowSquareOut size={14} /></a>}
         </div>
       </div>
       <div className="pv-stage" ref={stage}>

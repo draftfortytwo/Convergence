@@ -19,6 +19,8 @@ export type SiteManifest = {
   preview: { path: string };
   fixedPages: string[];
   reservedSlugs: string[];
+  /** The page served at /, if the site has one as content. */
+  homePage?: string;
   blocks: Record<string, { label: string; description?: string; uses: string[]; reusable: boolean; props: unknown }>;
   globals: Record<string, { label: string; description?: string; file: string; schema: unknown }>;
   page: unknown;
@@ -38,6 +40,7 @@ export function buildManifest(site: Site): SiteManifest {
     preview: { path: '/preview/{page}/{block}' },
     fixedPages: site.fixedPages,
     reservedSlugs: site.reservedSlugs,
+    ...(site.homePage && { homePage: site.homePage }),
     blocks: Object.fromEntries(site.blocks.map(b => [b.type, {
       label: b.label,
       ...(b.description && { description: b.description }),
