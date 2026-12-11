@@ -54,8 +54,24 @@ button { font: inherit; color: inherit; }
 .mark--large .mark-glyph { height: 40px; }
 
 /* sign-in */
-.auth { min-height: 100%; display: grid; place-items: center; padding: 24px; }
-.auth-card { width: 100%; max-width: 400px; background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 36px 32px; }
+.auth {
+  position: relative; isolation: isolate; overflow: hidden;
+  min-height: 100%; display: grid; place-items: center; padding: 24px;
+  background: #8fc3f0;
+}
+.auth-scene { position: fixed; inset: 0; width: 100%; height: 100%; z-index: -2; pointer-events: none; }
+/* the illustration sits behind frosted glass: blurred, and scaled up a touch so the soft edges stay off-screen */
+.auth-scene { filter: blur(5px) saturate(110%); transform: scale(1.03); }
+.auth-frost { position: fixed; inset: 0; z-index: -1; pointer-events: none; background: linear-gradient(180deg, rgba(255,255,255,.06), rgba(255,255,255,.16)); }
+.auth-card {
+  width: 100%; max-width: 400px; border-radius: 18px; padding: 36px 32px;
+  background: rgba(255,255,255,.72);
+  border: 1px solid rgba(11,31,58,.08);
+  box-shadow: 0 1px 0 #fff inset, 0 24px 60px -24px rgba(11,31,58,.18), 0 2px 8px -2px rgba(11,31,58,.06);
+  -webkit-backdrop-filter: blur(14px) saturate(140%);
+  backdrop-filter: blur(14px) saturate(140%);
+}
+.auth-card .input { background: #fff; }
 .auth-card h1 { font-size: 22px; margin: 28px 0 6px; letter-spacing: -.01em; }
 .auth-card p { margin: 0 0 24px; color: var(--muted); }
 .field { display: grid; gap: 6px; margin-bottom: 16px; }
